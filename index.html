@@ -6,12 +6,15 @@
     <title>Celebration 2026 | New Year Experience</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@200;300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
     <style>
         :root {
             --gold: #d4af37;
             --gold-light: #f9e29d;
             --dark: #050508;
             --dark-accent: #0f111a;
+            --sparkle: #ffd700;
         }
 
         body {
@@ -32,10 +35,11 @@
             background: linear-gradient(to bottom, var(--gold-light) 0%, var(--gold) 50%, #8a6d3b 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
 
         /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: var(--dark); }
         ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
@@ -54,7 +58,23 @@
             100% { transform: translateY(0px); }
         }
 
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1) rotate(180deg); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px var(--gold); }
+            50% { box-shadow: 0 0 20px var(--gold), 0 0 30px var(--gold-light); }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
         .float-anim { animation: float 6s ease-in-out infinite; }
+        .glow-anim { animation: glow 3s ease-in-out infinite; }
 
         .reveal {
             opacity: 0;
@@ -89,6 +109,94 @@
             background: var(--gold);
             box-shadow: 0 0 10px var(--gold);
         }
+
+        /* Sparkle Effects */
+        .sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--sparkle);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: sparkle 1.5s infinite;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), #ffd700);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        /* Music Visualizer */
+        .visualizer-bar {
+            width: 3px;
+            background: linear-gradient(to top, var(--gold), transparent);
+            margin: 0 2px;
+            border-radius: 2px;
+            transition: height 0.1s ease;
+        }
+
+        /* Celebration Effects */
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            animation: firework-explode 1.5s forwards;
+        }
+
+        @keyframes firework-explode {
+            0% { transform: translate(0, 0); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+
+        /* Shimmer Effect */
+        .shimmer-text {
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(255, 215, 0, 0.4), 
+                transparent);
+            background-size: 200% 100%;
+            animation: shimmer 3s infinite;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            transition: all 0.3s ease;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .mobile-stack {
+                flex-direction: column;
+            }
+            
+            .mobile-center {
+                text-align: center;
+            }
+        }
     </style>
 </head>
 <body>
@@ -96,57 +204,135 @@
     <!-- Ambient Audio -->
     <audio id="bgMusic" loop>
         <source src="https://assets.mixkit.co/music/preview/mixkit-beautiful-dream-493.mp3" type="audio/mpeg">
+        <source src="https://assets.mixkit.co/music/preview/mixkit-silent-night-492.mp3" type="audio/mpeg">
     </audio>
+
+    <!-- Celebration Fireworks Layer -->
+    <div id="celebration" class="celebration"></div>
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-dark transition-all duration-1000">
+        <div class="text-center">
+            <div class="text-5xl md:text-7xl font-bold text-gold-gradient mb-8">2026</div>
+            <div class="text-gray-400 text-lg mb-8">Loading the celebration...</div>
+            <div class="progress-bar max-w-md mx-auto">
+                <div id="loadingProgress" class="progress-fill" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
 
     <canvas id="bgCanvas"></canvas>
 
     <!-- Navigation -->
     <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/80 to-transparent backdrop-blur-sm">
-        <div class="text-2xl font-bold tracking-tighter text-gold-gradient">NY2026</div>
+        <div class="text-2xl font-bold tracking-tighter text-gold-gradient glow-anim">NY2026</div>
         <div class="hidden md:flex space-x-12 text-sm uppercase tracking-[0.2em] font-semibold text-gray-400">
-            <a href="#hero" class="hover:text-gold transition-colors">Home</a>
-            <a href="#resolutions" class="hover:text-gold transition-colors">Resolutions</a>
-            <a href="#roadmap" class="hover:text-gold transition-colors">Roadmap</a>
-            <a href="#wishes" class="hover:text-gold transition-colors">Wishes</a>
+            <a href="#hero" class="hover:text-gold transition-colors flex items-center">
+                <i class="fas fa-home mr-2 text-xs"></i> Home
+            </a>
+            <a href="#resolutions" class="hover:text-gold transition-colors flex items-center">
+                <i class="fas fa-bullseye mr-2 text-xs"></i> Resolutions
+            </a>
+            <a href="#roadmap" class="hover:text-gold transition-colors flex items-center">
+                <i class="fas fa-map mr-2 text-xs"></i> Roadmap
+            </a>
+            <a href="#wishes" class="hover:text-gold transition-colors flex items-center">
+                <i class="fas fa-star mr-2 text-xs"></i> Wishes
+            </a>
+            <a href="#memories" class="hover:text-gold transition-colors flex items-center">
+                <i class="fas fa-images mr-2 text-xs"></i> Memories
+            </a>
         </div>
         <div class="flex items-center space-x-4">
+            <!-- Theme Toggle -->
+            <button id="themeToggle" class="p-3 border border-white/10 rounded-full hover:bg-white/5 transition-all group theme-toggle">
+                <i class="fas fa-moon text-gray-400 group-hover:text-gold"></i>
+            </button>
+            
+            <!-- Audio Visualizer -->
+            <div id="audioVisualizer" class="hidden md:flex items-center h-8 space-x-1">
+                <!-- Bars will be generated by JavaScript -->
+            </div>
+            
+            <!-- Audio Toggle -->
             <button id="toggleAudio" class="p-3 border border-white/10 rounded-full hover:bg-white/5 transition-all group">
-                <svg id="audioIcon" class="w-5 h-5 text-gray-400 group-hover:text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 8v8l-4.5-4.5H4V8h3.5L12 8z"></path>
-                </svg>
+                <i id="audioIcon" class="fas fa-volume-up text-gray-400 group-hover:text-gold"></i>
+            </button>
+            
+            <!-- Mobile Menu -->
+            <button id="mobileMenu" class="md:hidden p-3 border border-white/10 rounded-full hover:bg-white/5 transition-all">
+                <i class="fas fa-bars text-gray-400"></i>
             </button>
         </div>
     </nav>
 
+    <!-- Mobile Menu -->
+    <div id="mobileMenuPanel" class="fixed top-0 right-0 h-full w-64 bg-dark/95 backdrop-blur-lg z-40 transform translate-x-full transition-transform duration-300 p-8 md:hidden">
+        <button id="closeMobileMenu" class="absolute top-6 right-6 text-gray-400 hover:text-white">
+            <i class="fas fa-times text-xl"></i>
+        </button>
+        <div class="mt-16 space-y-8">
+            <a href="#hero" class="block text-lg hover:text-gold transition-colors">Home</a>
+            <a href="#resolutions" class="block text-lg hover:text-gold transition-colors">Resolutions</a>
+            <a href="#roadmap" class="block text-lg hover:text-gold transition-colors">Roadmap</a>
+            <a href="#wishes" class="block text-lg hover:text-gold transition-colors">Wishes</a>
+            <a href="#memories" class="block text-lg hover:text-gold transition-colors">Memories</a>
+        </div>
+    </div>
+
     <!-- Hero Section -->
     <section id="hero" class="min-h-screen flex flex-col justify-center items-center px-4 relative">
-        <div class="text-center reveal">
-            <h2 class="text-gold-gradient text-lg md:text-xl uppercase tracking-[0.6em] mb-4 font-light">The Grand Countdown</h2>
+        <!-- Background Sparkles -->
+        <div id="sparkleContainer" class="absolute inset-0 pointer-events-none"></div>
+        
+        <div class="text-center reveal relative z-10">
+            <h2 class="text-gold-gradient text-lg md:text-xl uppercase tracking-[0.6em] mb-4 font-light shimmer-text px-4">The Grand Countdown</h2>
             <h1 class="text-7xl md:text-[11rem] font-black leading-none mb-8 tracking-tighter float-anim">2026</h1>
             <p class="max-w-xl mx-auto text-gray-400 text-lg md:text-xl font-light leading-relaxed">
                 Step into a year of infinite possibilities. A canvas of 365 days awaits your unique masterpiece.
             </p>
+            
+            <!-- Year Progress -->
+            <div class="mt-12 max-w-md mx-auto reveal" style="transition-delay: 100ms;">
+                <div class="flex justify-between text-sm text-gray-500 mb-2">
+                    <span>New Year Progress</span>
+                    <span id="yearProgressPercent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div id="yearProgress" class="progress-fill" style="width: 0%"></div>
+                </div>
+                <div class="text-xs text-gray-600 mt-2" id="daysLeftText"></div>
+            </div>
         </div>
 
         <!-- Countdown Timer -->
         <div id="countdown" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 mt-16 max-w-4xl w-full reveal" style="transition-delay: 200ms;">
-            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group hover:scale-105 transition-transform duration-300">
                 <span id="days" class="text-4xl md:text-6xl font-bold block mb-2 tabular-nums">00</span>
                 <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Days</span>
+                <div class="absolute inset-0 bg-gradient-to-br from-gold/0 to-gold/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </div>
-            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group hover:scale-105 transition-transform duration-300">
                 <span id="hours" class="text-4xl md:text-6xl font-bold block mb-2 tabular-nums">00</span>
                 <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Hours</span>
+                <div class="absolute inset-0 bg-gradient-to-br from-gold/0 to-gold/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </div>
-            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group hover:scale-105 transition-transform duration-300">
                 <span id="minutes" class="text-4xl md:text-6xl font-bold block mb-2 tabular-nums">00</span>
                 <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Minutes</span>
+                <div class="absolute inset-0 bg-gradient-to-br from-gold/0 to-gold/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </div>
-            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group hover:scale-105 transition-transform duration-300">
                 <span id="seconds" class="text-4xl md:text-6xl font-bold block mb-2 text-gold tabular-nums">00</span>
                 <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Seconds</span>
+                <div class="absolute inset-0 bg-gradient-to-br from-gold/0 to-gold/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </div>
         </div>
+
+        <!-- Celebration Trigger -->
+        <button id="triggerCelebration" class="mt-12 px-8 py-4 bg-gradient-to-r from-gold to-yellow-500 text-dark font-bold rounded-full hover:scale-105 transition-transform duration-300 reveal" style="transition-delay: 300ms;">
+            <i class="fas fa-fire mr-2"></i> Test Celebration
+        </button>
     </section>
 
     <!-- Resolutions Feature -->
@@ -157,26 +343,50 @@
                 <p class="text-gray-400">Pick a focus for 2026 or set your own path.</p>
             </div>
             <div class="grid md:grid-cols-3 gap-6 reveal" style="transition-delay: 200ms;">
-                <div class="glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group">
+                <div class="resolution-card glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group hover:scale-[1.02]">
                     <div class="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center mb-6 text-gold">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-width="2"></path></svg>
+                        <i class="fas fa-heartbeat text-xl"></i>
                     </div>
                     <h4 class="text-xl font-bold mb-2">Health & Wellness</h4>
-                    <p class="text-sm text-gray-500">Mindful living and physical strength as a priority.</p>
+                    <p class="text-sm text-gray-500 mb-4">Mindful living and physical strength as a priority.</p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-gold">Select Focus</span>
+                        <i class="fas fa-chevron-right text-gold/50 group-hover:text-gold"></i>
+                    </div>
                 </div>
-                <div class="glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group">
+                <div class="resolution-card glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group hover:scale-[1.02]">
                     <div class="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center mb-6 text-gold">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.168.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-width="2"></path></svg>
+                        <i class="fas fa-graduation-cap text-xl"></i>
                     </div>
                     <h4 class="text-xl font-bold mb-2">Growth & Learning</h4>
-                    <p class="text-sm text-gray-500">Mastering a new skill and expanding perspectives.</p>
+                    <p class="text-sm text-gray-500 mb-4">Mastering a new skill and expanding perspectives.</p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-gold">Select Focus</span>
+                        <i class="fas fa-chevron-right text-gold/50 group-hover:text-gold"></i>
+                    </div>
                 </div>
-                <div class="glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group">
+                <div class="resolution-card glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group hover:scale-[1.02]">
                     <div class="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center mb-6 text-gold">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="2"></path></svg>
+                        <i class="fas fa-hands-helping text-xl"></i>
                     </div>
                     <h4 class="text-xl font-bold mb-2">Impact & Purpose</h4>
-                    <p class="text-sm text-gray-500">Contributing to the community and environment.</p>
+                    <p class="text-sm text-gray-500 mb-4">Contributing to the community and environment.</p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-gold">Select Focus</span>
+                        <i class="fas fa-chevron-right text-gold/50 group-hover:text-gold"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Resolution -->
+            <div class="mt-16 glass p-8 rounded-3xl reveal" style="transition-delay: 300ms;">
+                <h4 class="text-2xl font-bold mb-4 text-center">Create Custom Resolution</h4>
+                <div class="flex flex-col md:flex-row gap-4">
+                    <input type="text" id="customResolution" placeholder="e.g., Learn to play guitar" class="flex-1 bg-white/5 border border-white/10 rounded-xl p-4 outline-none focus:border-gold/50 text-white">
+                    <button id="addResolution" class="bg-gold text-dark px-8 py-4 rounded-xl font-bold hover:bg-gold-light transition-all">Add Resolution</button>
+                </div>
+                <div id="customResolutionsList" class="mt-6 space-y-3">
+                    <!-- Custom resolutions will appear here -->
                 </div>
             </div>
         </div>
@@ -191,21 +401,67 @@
                     <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 1</span>
                     <h4 class="text-2xl font-bold mt-1">The Awakening</h4>
                     <p class="text-gray-500 mt-2">Renewed energy and foundational shifts in global connectivity.</p>
+                    <div class="mt-4 flex items-center text-sm text-gray-400">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        <span>Jan - Mar 2026</span>
+                    </div>
                 </div>
                 <div class="roadmap-item relative pl-10 reveal" style="transition-delay: 100ms;">
                     <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 2</span>
                     <h4 class="text-2xl font-bold mt-1">Cultural Bloom</h4>
                     <p class="text-gray-500 mt-2">A surge in creative expression and digital art integration.</p>
+                    <div class="mt-4 flex items-center text-sm text-gray-400">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        <span>Apr - Jun 2026</span>
+                    </div>
                 </div>
                 <div class="roadmap-item relative pl-10 reveal" style="transition-delay: 200ms;">
                     <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 3</span>
                     <h4 class="text-2xl font-bold mt-1">Technological Unity</h4>
                     <p class="text-gray-500 mt-2">New milestones in sustainable energy and smart infrastructure.</p>
+                    <div class="mt-4 flex items-center text-sm text-gray-400">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        <span>Jul - Sep 2026</span>
+                    </div>
                 </div>
                 <div class="roadmap-item relative pl-10 reveal" style="transition-delay: 300ms;">
                     <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 4</span>
                     <h4 class="text-2xl font-bold mt-1">Grand Reflection</h4>
                     <p class="text-gray-500 mt-2">Global summits celebrating a year of shared progress.</p>
+                    <div class="mt-4 flex items-center text-sm text-gray-400">
+                        <i class="fas fa-calendar-alt mr-2"></i>
+                        <span>Oct - Dec 2026</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Memories Section -->
+    <section id="memories" class="py-32 px-4">
+        <div class="max-w-6xl mx-auto">
+            <h3 class="text-4xl font-bold mb-16 text-center reveal">Memory <span class="text-gold italic playfair">Gallery</span></h3>
+            <div class="grid md:grid-cols-3 gap-6 reveal" style="transition-delay: 200ms;">
+                <div class="memory-card glass p-6 rounded-3xl cursor-pointer group hover:scale-[1.02] transition-all">
+                    <div class="h-48 bg-gradient-to-br from-gold/20 to-purple-500/20 rounded-2xl mb-4 flex items-center justify-center">
+                        <i class="fas fa-camera text-4xl text-gold/50"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-2">2025 Highlights</h4>
+                    <p class="text-sm text-gray-500">Upload your best moments from the past year.</p>
+                </div>
+                <div class="memory-card glass p-6 rounded-3xl cursor-pointer group hover:scale-[1.02] transition-all">
+                    <div class="h-48 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-2xl mb-4 flex items-center justify-center">
+                        <i class="fas fa-video text-4xl text-blue-400/50"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-2">Future Visions</h4>
+                    <p class="text-sm text-gray-500">Share what you envision for 2026.</p>
+                </div>
+                <div class="memory-card glass p-6 rounded-3xl cursor-pointer group hover:scale-[1.02] transition-all">
+                    <div class="h-48 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-2xl mb-4 flex items-center justify-center">
+                        <i class="fas fa-users text-4xl text-green-400/50"></i>
+                    </div>
+                    <h4 class="text-xl font-bold mb-2">Community Wall</h4>
+                    <p class="text-sm text-gray-500">See memories shared by others worldwide.</p>
                 </div>
             </div>
         </div>
@@ -225,15 +481,33 @@
                         <div id="wishInputContainer">
                             <textarea id="wishInput" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none focus:border-gold/50 transition-all text-white min-h-[120px]" placeholder="I want to achieve..."></textarea>
                             <div class="flex justify-between items-center mt-4">
-                                <span class="text-xs text-gray-500">Max 200 characters</span>
+                                <span id="charCount" class="text-xs text-gray-500">0/200 characters</span>
                                 <button id="submitWish" class="bg-gold text-dark px-8 py-3 rounded-full font-bold hover:bg-gold-light transition-all shadow-lg shadow-gold/20">Post Message</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Wish Type Selection -->
+                        <div class="mt-6">
+                            <p class="text-sm text-gray-400 mb-2">Select wish type:</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button class="wish-type-btn px-4 py-2 rounded-full bg-white/5 hover:bg-gold/20 transition-all text-sm" data-type="personal">Personal</button>
+                                <button class="wish-type-btn px-4 py-2 rounded-full bg-white/5 hover:bg-gold/20 transition-all text-sm" data-type="global">Global</button>
+                                <button class="wish-type-btn px-4 py-2 rounded-full bg-white/5 hover:bg-gold/20 transition-all text-sm" data-type="family">Family</button>
+                                <button class="wish-type-btn px-4 py-2 rounded-full bg-white/5 hover:bg-gold/20 transition-all text-sm" data-type="career">Career</button>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="space-y-6 reveal" style="transition-delay: 300ms;">
-                    <div id="wishWall" class="grid gap-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="text-xl font-bold">Recent Wishes</h4>
+                        <div class="flex items-center space-x-2">
+                            <button id="sortNewest" class="text-xs px-3 py-1 rounded-full bg-gold/10 text-gold">Newest</button>
+                            <button id="sortPopular" class="text-xs px-3 py-1 rounded-full bg-white/5 text-gray-400 hover:text-white">Most Liked</button>
+                        </div>
+                    </div>
+                    <div id="wishWall" class="grid gap-4 max-h-[600px] overflow-y-auto pr-2">
                         <!-- Wishes populated here -->
                     </div>
                 </div>
@@ -242,10 +516,31 @@
     </section>
 
     <!-- Footer -->
-    <footer class="py-12 border-t border-white/5 text-center text-gray-600">
+    <footer class="py-12 border-t border-white/5 text-center text-gray-600 relative">
         <div class="max-w-6xl mx-auto px-4">
             <p class="text-sm uppercase tracking-widest mb-4">A Premium New Year Experience</p>
-            <div class="text-[10px] text-gray-700 font-bold tracking-tighter">EST. 2026 • DESIGNED FOR EXCELLENCE</div>
+            <div class="text-[10px] text-gray-700 font-bold tracking-tighter mb-8">EST. 2026 • DESIGNED FOR EXCELLENCE</div>
+            
+            <!-- Social Links -->
+            <div class="flex justify-center space-x-6 mb-8">
+                <a href="#" class="text-gray-500 hover:text-gold transition-colors">
+                    <i class="fab fa-twitter text-xl"></i>
+                </a>
+                <a href="#" class="text-gray-500 hover:text-gold transition-colors">
+                    <i class="fab fa-instagram text-xl"></i>
+                </a>
+                <a href="#" class="text-gray-500 hover:text-gold transition-colors">
+                    <i class="fab fa-facebook text-xl"></i>
+                </a>
+                <a href="#" class="text-gray-500 hover:text-gold transition-colors">
+                    <i class="fab fa-tiktok text-xl"></i>
+                </a>
+            </div>
+            
+            <!-- Back to Top -->
+            <button id="backToTop" class="absolute right-8 bottom-8 p-3 border border-white/10 rounded-full hover:bg-white/5 transition-all">
+                <i class="fas fa-arrow-up text-gray-400"></i>
+            </button>
         </div>
     </footer>
 
@@ -253,11 +548,46 @@
     <div id="customModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
         <div class="glass p-10 rounded-3xl max-w-sm text-center">
             <div class="w-16 h-16 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                <svg class="w-8 h-8 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <i class="fas fa-check text-2xl text-gold"></i>
             </div>
             <h4 class="text-2xl font-bold mb-2">Message Sent</h4>
-            <p class="text-gray-400 mb-8">Your wish has been pinned to the digital galaxy of 2026.</p>
-            <button id="closeModal" class="w-full bg-gold text-dark py-3 rounded-xl font-bold">Close</button>
+            <p class="text-gray-400 mb-8" id="modalMessage">Your wish has been pinned to the digital galaxy of 2026.</p>
+            <button id="closeModal" class="w-full bg-gold text-dark py-3 rounded-xl font-bold hover:bg-gold-light transition-all">Close</button>
+        </div>
+    </div>
+
+    <!-- Music Selection Modal -->
+    <div id="musicModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+        <div class="glass p-8 rounded-3xl max-w-md w-full">
+            <div class="flex justify-between items-center mb-6">
+                <h4 class="text-2xl font-bold">Select Background Music</h4>
+                <button id="closeMusicModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div class="music-option p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all cursor-pointer flex items-center justify-between" data-src="https://assets.mixkit.co/music/preview/mixkit-beautiful-dream-493.mp3">
+                    <div>
+                        <h5 class="font-bold">Beautiful Dream</h5>
+                        <p class="text-sm text-gray-400">Relaxing ambient music</p>
+                    </div>
+                    <i class="fas fa-play text-gold"></i>
+                </div>
+                <div class="music-option p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all cursor-pointer flex items-center justify-between" data-src="https://assets.mixkit.co/music/preview/mixkit-silent-night-492.mp3">
+                    <div>
+                        <h5 class="font-bold">Silent Night</h5>
+                        <p class="text-sm text-gray-400">Peaceful holiday melody</p>
+                    </div>
+                    <i class="fas fa-play text-gray-400"></i>
+                </div>
+                <div class="music-option p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all cursor-pointer flex items-center justify-between" data-src="https://assets.mixkit.co/music/preview/mixkit-new-year-495.mp3">
+                    <div>
+                        <h5 class="font-bold">New Year Celebration</h5>
+                        <p class="text-sm text-gray-400">Festive celebration music</p>
+                    </div>
+                    <i class="fas fa-play text-gray-400"></i>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -265,51 +595,185 @@
         // --- Core Utilities ---
         const $ = (id) => document.getElementById(id);
         const reveals = document.querySelectorAll('.reveal');
+        let currentTheme = 'dark';
+        let audioContext, analyser, source, dataArray, bufferLength;
+        let audioStarted = false;
+        let selectedWishType = 'personal';
+        let customResolutions = JSON.parse(localStorage.getItem('customResolutions')) || [];
+        let wishes = JSON.parse(localStorage.getItem('wishes')) || [];
+
+        // --- Initialize Loading ---
+        function initializeLoading() {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        $('loadingScreen').style.opacity = '0';
+                        setTimeout(() => {
+                            $('loadingScreen').style.display = 'none';
+                        }, 1000);
+                    }, 500);
+                }
+                $('loadingProgress').style.width = `${progress}%`;
+            }, 100);
+        }
 
         // --- Scroll Observer ---
         const handleScroll = () => {
             reveals.forEach(el => {
                 const rect = el.getBoundingClientRect();
-                if (rect.top < window.innerHeight * 0.9) el.classList.add('active');
+                if (rect.top < window.innerHeight * 0.8) el.classList.add('active');
             });
+
+            // Back to top button visibility
+            if (window.scrollY > 500) {
+                $('backToTop').classList.remove('hidden');
+            } else {
+                $('backToTop').classList.add('hidden');
+            }
         };
         window.addEventListener('scroll', handleScroll);
         handleScroll();
 
-        // --- Audio Management ---
+        // --- Theme Toggle ---
+        $('themeToggle').onclick = () => {
+            if (currentTheme === 'dark') {
+                document.documentElement.style.setProperty('--dark', '#f8f9fa');
+                document.documentElement.style.setProperty('--dark-accent', '#e9ecef');
+                document.body.style.backgroundColor = '#f8f9fa';
+                document.body.style.color = '#050508';
+                $('themeToggle').innerHTML = '<i class="fas fa-sun text-yellow-500"></i>';
+                currentTheme = 'light';
+            } else {
+                document.documentElement.style.setProperty('--dark', '#050508');
+                document.documentElement.style.setProperty('--dark-accent', '#0f111a');
+                document.body.style.backgroundColor = '#050508';
+                document.body.style.color = 'white';
+                $('themeToggle').innerHTML = '<i class="fas fa-moon text-gray-400"></i>';
+                currentTheme = 'dark';
+            }
+        };
+
+        // --- Audio Management with Visualizer ---
         const bgMusic = $('bgMusic');
-        let audioStarted = false;
+        
+        function initAudioVisualizer() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                source = audioContext.createMediaElementSource(bgMusic);
+                source.connect(analyser);
+                analyser.connect(audioContext.destination);
+                analyser.fftSize = 64;
+                bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                
+                // Create visualizer bars
+                const visualizer = $('audioVisualizer');
+                visualizer.innerHTML = '';
+                for (let i = 0; i < 20; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'visualizer-bar';
+                    bar.style.height = '5px';
+                    visualizer.appendChild(bar);
+                }
+                
+                // Update visualizer
+                function updateVisualizer() {
+                    if (!audioStarted || bgMusic.paused) return;
+                    
+                    analyser.getByteFrequencyData(dataArray);
+                    const bars = visualizer.querySelectorAll('.visualizer-bar');
+                    
+                    bars.forEach((bar, i) => {
+                        const value = dataArray[i % bufferLength] / 255;
+                        const height = 5 + value * 25;
+                        bar.style.height = `${height}px`;
+                        bar.style.opacity = 0.3 + value * 0.7;
+                    });
+                    
+                    requestAnimationFrame(updateVisualizer);
+                }
+                
+                updateVisualizer();
+            }
+        }
 
         $('toggleAudio').onclick = () => {
             if (!audioStarted) {
-                bgMusic.play();
-                audioStarted = true;
-                setAudioIcon(true);
+                // Try to play audio
+                bgMusic.play().then(() => {
+                    audioStarted = true;
+                    initAudioVisualizer();
+                    $('audioIcon').className = 'fas fa-volume-up text-gold';
+                    $('audioVisualizer').classList.remove('hidden');
+                }).catch(error => {
+                    console.log("Audio play failed:", error);
+                    // Show music selection modal
+                    $('musicModal').classList.remove('hidden');
+                });
             } else {
                 if (bgMusic.paused) {
                     bgMusic.play();
-                    setAudioIcon(true);
+                    $('audioIcon').className = 'fas fa-volume-up text-gold';
                 } else {
                     bgMusic.pause();
-                    setAudioIcon(false);
+                    $('audioIcon').className = 'fas fa-volume-mute text-gray-400';
                 }
             }
         };
 
-        function setAudioIcon(isPlaying) {
-            $('audioIcon').innerHTML = isPlaying 
-                ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>'
-                : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 8v8l-4.5-4.5H4V8h3.5L12 8z"></path>';
-        }
+        // Music selection
+        document.querySelectorAll('.music-option').forEach(option => {
+            option.onclick = function() {
+                const src = this.getAttribute('data-src');
+                bgMusic.src = src;
+                bgMusic.play().then(() => {
+                    audioStarted = true;
+                    initAudioVisualizer();
+                    $('audioIcon').className = 'fas fa-volume-up text-gold';
+                    $('audioVisualizer').classList.remove('hidden');
+                    $('musicModal').classList.add('hidden');
+                });
+                
+                // Update play icons
+                document.querySelectorAll('.music-option i').forEach(icon => {
+                    icon.className = 'fas fa-play text-gray-400';
+                });
+                this.querySelector('i').className = 'fas fa-play text-gold';
+            };
+        });
 
         // --- Countdown Engine ---
         const targetDate = new Date("January 1, 2026 00:00:00").getTime();
+        
+        function updateYearProgress() {
+            const startOfYear = new Date("January 1, 2025 00:00:00").getTime();
+            const endOfYear = new Date("January 1, 2026 00:00:00").getTime();
+            const now = new Date().getTime();
+            
+            const totalYear = endOfYear - startOfYear;
+            const elapsed = now - startOfYear;
+            const progress = Math.min(Math.max((elapsed / totalYear) * 100, 0), 100);
+            
+            $('yearProgress').style.width = `${progress}%`;
+            $('yearProgressPercent').textContent = `${progress.toFixed(1)}%`;
+            
+            // Calculate days left in year
+            const daysLeft = Math.ceil((endOfYear - now) / (1000 * 60 * 60 * 24));
+            $('daysLeftText').textContent = `${daysLeft} days until 2026`;
+        }
+
         const updateCountdown = () => {
             const now = new Date().getTime();
             const diff = targetDate - now;
 
             if (diff <= 0) {
                 $('countdown').innerHTML = "<h2 class='text-5xl font-bold col-span-4 text-gold-gradient py-10'>HAPPY NEW YEAR 2026!</h2>";
+                triggerCelebration();
                 return;
             }
 
@@ -322,7 +786,10 @@
             $('hours').innerText = String(h).padStart(2, '0');
             $('minutes').innerText = String(m).padStart(2, '0');
             $('seconds').innerText = String(s).padStart(2, '0');
+            
+            updateYearProgress();
         };
+        
         setInterval(updateCountdown, 1000);
         updateCountdown();
 
@@ -350,12 +817,13 @@
                 this.alpha = 1;
                 this.friction = 0.97;
                 this.gravity = 0.04;
+                this.size = Math.random() * 1.5 + 0.5;
             }
             draw() {
                 ctx.save();
                 ctx.globalAlpha = this.alpha;
                 ctx.beginPath();
-                ctx.arc(this.x, this.y, 1.2, 0, Math.PI * 2);
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
                 ctx.fillStyle = `hsla(${this.hue}, 100%, 75%, 1)`;
                 ctx.shadowBlur = 12;
                 ctx.shadowColor = `hsla(${this.hue}, 100%, 75%, 1)`;
@@ -394,39 +862,331 @@
         };
         animate();
 
-        // --- Wish Wall Logic ---
-        const initialWishes = [
-            "Building my legacy in 2026.",
-            "Spreading kindness like confetti.",
-            "Consistency over intensity this year.",
-            "Health is the true wealth in 2026."
-        ];
+        // --- Sparkle Effects ---
+        function createSparkles() {
+            const container = $('sparkleContainer');
+            for (let i = 0; i < 30; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.style.left = `${Math.random() * 100}%`;
+                sparkle.style.top = `${Math.random() * 100}%`;
+                sparkle.style.animationDelay = `${Math.random() * 2}s`;
+                container.appendChild(sparkle);
+            }
+        }
 
-        const populateWishes = () => {
-            const wall = $('wishWall');
-            wall.innerHTML = '';
-            initialWishes.forEach((txt, i) => {
-                const div = document.createElement('div');
-                div.className = 'glass p-6 rounded-2xl border-white/5 reveal active';
-                div.style.transitionDelay = `${i * 100}ms`;
-                div.innerHTML = `<p class="text-gray-200 italic">"${txt}"</p><div class="text-[10px] text-gold mt-4 tracking-widest uppercase">Verified Contributor</div>`;
-                wall.prepend(div);
-            });
-        };
-        populateWishes();
-
-        $('submitWish').onclick = () => {
-            const val = $('wishInput').value.trim();
-            if (val.length < 5) return;
+        // --- Celebration Effects ---
+        function triggerCelebration() {
+            const celebration = $('celebration');
+            celebration.style.opacity = '1';
             
-            initialWishes.push(val);
-            populateWishes();
-            $('wishInput').value = '';
+            // Confetti effect
+            confetti({
+                particleCount: 300,
+                spread: 100,
+                origin: { y: 0.6 }
+            });
+            
+            // Create fireworks
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    createFirework();
+                }, i * 150);
+            }
+            
+            // Hide celebration after 5 seconds
+            setTimeout(() => {
+                celebration.style.opacity = '0';
+            }, 5000);
+        }
+        
+        function createFirework() {
+            const celebration = $('celebration');
+            const x = Math.random() * window.innerWidth;
+            const y = Math.random() * window.innerHeight * 0.7;
+            
+            for (let i = 0; i < 50; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.left = `${x}px`;
+                firework.style.top = `${y}px`;
+                firework.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                firework.style.setProperty('--tx', `${(Math.random() - 0.5) * 200}px`);
+                firework.style.setProperty('--ty', `${(Math.random() - 0.5) * 200}px`);
+                celebration.appendChild(firework);
+                
+                setTimeout(() => {
+                    firework.remove();
+                }, 1500);
+            }
+        }
+        
+        $('triggerCelebration').onclick = triggerCelebration;
+
+        // --- Custom Resolutions ---
+        function populateCustomResolutions() {
+            const list = $('customResolutionsList');
+            list.innerHTML = '';
+            
+            if (customResolutions.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 text-center py-4">No custom resolutions yet. Add your first one!</p>';
+                return;
+            }
+            
+            customResolutions.forEach((resolution, index) => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between p-4 bg-white/5 rounded-xl';
+                div.innerHTML = `
+                    <div>
+                        <p class="text-white">${resolution.text}</p>
+                        <span class="text-xs text-gray-500">Added ${resolution.date}</span>
+                    </div>
+                    <button class="delete-resolution text-red-400 hover:text-red-300" data-index="${index}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                list.appendChild(div);
+            });
+            
+            // Add delete event listeners
+            document.querySelectorAll('.delete-resolution').forEach(button => {
+                button.onclick = function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    customResolutions.splice(index, 1);
+                    localStorage.setItem('customResolutions', JSON.stringify(customResolutions));
+                    populateCustomResolutions();
+                };
+            });
+        }
+        
+        $('addResolution').onclick = () => {
+            const resolutionText = $('customResolution').value.trim();
+            if (resolutionText.length < 3) return;
+            
+            customResolutions.push({
+                text: resolutionText,
+                date: new Date().toLocaleDateString()
+            });
+            
+            localStorage.setItem('customResolutions', JSON.stringify(customResolutions));
+            $('customResolution').value = '';
+            populateCustomResolutions();
+            
+            // Show success message
+            $('modalMessage').textContent = 'Custom resolution added successfully!';
             $('customModal').classList.remove('hidden');
         };
 
+        // --- Wish Wall Logic ---
+        const initialWishes = [
+            { text: "Building my legacy in 2026.", type: "career", likes: 12, timestamp: new Date('2025-12-10') },
+            { text: "Spreading kindness like confetti.", type: "global", likes: 28, timestamp: new Date('2025-12-05') },
+            { text: "Consistency over intensity this year.", type: "personal", likes: 15, timestamp: new Date('2025-12-01') },
+            { text: "Health is the true wealth in 2026.", type: "personal", likes: 34, timestamp: new Date('2025-11-28') }
+        ];
+
+        // Load wishes from localStorage or use initial
+        if (wishes.length === 0) {
+            wishes = [...initialWishes];
+            localStorage.setItem('wishes', JSON.stringify(wishes));
+        }
+
+        function populateWishes(sortBy = 'newest') {
+            const wall = $('wishWall');
+            wall.innerHTML = '';
+            
+            // Sort wishes
+            let sortedWishes = [...wishes];
+            if (sortBy === 'newest') {
+                sortedWishes.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            } else if (sortBy === 'popular') {
+                sortedWishes.sort((a, b) => b.likes - a.likes);
+            }
+            
+            // Filter by selected type if not 'all'
+            if (selectedWishType !== 'all') {
+                sortedWishes = sortedWishes.filter(wish => wish.type === selectedWishType);
+            }
+            
+            sortedWishes.forEach((wish, i) => {
+                const div = document.createElement('div');
+                div.className = 'glass p-6 rounded-2xl border-white/5 reveal active';
+                div.style.transitionDelay = `${i * 100}ms`;
+                
+                const date = new Date(wish.timestamp).toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+                
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="px-3 py-1 rounded-full text-xs ${getWishTypeClass(wish.type)}">${wish.type}</span>
+                        <span class="text-xs text-gray-500">${date}</span>
+                    </div>
+                    <p class="text-gray-200 italic mb-4">"${wish.text}"</p>
+                    <div class="flex justify-between items-center">
+                        <button class="like-wish text-gray-400 hover:text-red-400 flex items-center" data-id="${wish.id || i}">
+                            <i class="fas fa-heart mr-2"></i>
+                            <span>${wish.likes}</span>
+                        </button>
+                        <div class="text-[10px] text-gold tracking-widest uppercase">Community</div>
+                    </div>
+                `;
+                wall.appendChild(div);
+            });
+            
+            // Add like event listeners
+            document.querySelectorAll('.like-wish').forEach(button => {
+                button.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    const wish = wishes.find(w => (w.id || wishes.indexOf(w)) == id);
+                    if (wish) {
+                        wish.likes++;
+                        localStorage.setItem('wishes', JSON.stringify(wishes));
+                        populateWishes(sortBy);
+                    }
+                };
+            });
+        }
+        
+        function getWishTypeClass(type) {
+            const classes = {
+                'personal': 'bg-blue-500/20 text-blue-300',
+                'global': 'bg-green-500/20 text-green-300',
+                'family': 'bg-purple-500/20 text-purple-300',
+                'career': 'bg-gold/20 text-gold'
+            };
+            return classes[type] || 'bg-white/10 text-white';
+        }
+
+        // Character counter for wish input
+        $('wishInput').addEventListener('input', function() {
+            const length = this.value.length;
+            $('charCount').textContent = `${length}/200 characters`;
+            if (length > 200) {
+                $('charCount').classList.add('text-red-400');
+            } else {
+                $('charCount').classList.remove('text-red-400');
+            }
+        });
+
+        // Wish type selection
+        document.querySelectorAll('.wish-type-btn').forEach(button => {
+            button.onclick = function() {
+                selectedWishType = this.getAttribute('data-type');
+                document.querySelectorAll('.wish-type-btn').forEach(btn => {
+                    btn.classList.remove('bg-gold/20', 'text-gold');
+                    btn.classList.add('bg-white/5', 'text-gray-400');
+                });
+                this.classList.remove('bg-white/5', 'text-gray-400');
+                this.classList.add('bg-gold/20', 'text-gold');
+                populateWishes();
+            };
+        });
+
+        // Sort buttons
+        $('sortNewest').onclick = function() {
+            populateWishes('newest');
+            $('sortNewest').classList.add('bg-gold/10', 'text-gold');
+            $('sortPopular').classList.remove('bg-gold/10', 'text-gold');
+            $('sortPopular').classList.add('bg-white/5', 'text-gray-400');
+        };
+        
+        $('sortPopular').onclick = function() {
+            populateWishes('popular');
+            $('sortPopular').classList.add('bg-gold/10', 'text-gold');
+            $('sortNewest').classList.remove('bg-gold/10', 'text-gold');
+            $('sortNewest').classList.add('bg-white/5', 'text-gray-400');
+        };
+
+        $('submitWish').onclick = () => {
+            const val = $('wishInput').value.trim();
+            if (val.length < 5 || val.length > 200) return;
+            
+            const newWish = {
+                text: val,
+                type: selectedWishType,
+                likes: 0,
+                timestamp: new Date().toISOString(),
+                id: Date.now()
+            };
+            
+            wishes.unshift(newWish);
+            localStorage.setItem('wishes', JSON.stringify(wishes));
+            populateWishes('newest');
+            $('wishInput').value = '';
+            $('charCount').textContent = '0/200 characters';
+            
+            // Show success modal
+            $('modalMessage').textContent = 'Your wish has been added to the digital galaxy of 2026!';
+            $('customModal').classList.remove('hidden');
+        };
+
+        // --- Mobile Menu ---
+        $('mobileMenu').onclick = () => {
+            $('mobileMenuPanel').style.transform = 'translateX(0)';
+        };
+        
+        $('closeMobileMenu').onclick = () => {
+            $('mobileMenuPanel').style.transform = 'translateX(100%)';
+        };
+
+        // --- Modal Controls ---
         $('closeModal').onclick = () => {
             $('customModal').classList.add('hidden');
+        };
+        
+        $('closeMusicModal').onclick = () => {
+            $('musicModal').classList.add('hidden');
+        };
+
+        // --- Back to Top ---
+        $('backToTop').onclick = () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // --- Smooth Scrolling for Navigation Links ---
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = $(targetId.substring(1));
+                if (targetElement) {
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                    
+                    // Close mobile menu if open
+                    $('mobileMenuPanel').style.transform = 'translateX(100%)';
+                }
+            });
+        });
+
+        // --- Initialize Everything ---
+        window.onload = function() {
+            initializeLoading();
+            createSparkles();
+            populateCustomResolutions();
+            populateWishes();
+            
+            // Auto-start audio on user interaction (optional)
+            document.body.addEventListener('click', function initAudioOnce() {
+                if (!audioStarted) {
+                    // Try to play audio quietly
+                    bgMusic.volume = 0.3;
+                    bgMusic.play().then(() => {
+                        bgMusic.pause();
+                        audioStarted = true;
+                        $('audioIcon').className = 'fas fa-volume-mute text-gray-400';
+                    }).catch(() => {
+                        // Audio autoplay blocked, that's fine
+                    });
+                    document.body.removeEventListener('click', initAudioOnce);
+                }
+            }, { once: true });
         };
 
         // Ensure audio stops if tab hidden (optional UX polish)
