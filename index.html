@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Celebration 2026 | New Year Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@200;300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f9e29d;
+            --dark: #050508;
+            --dark-accent: #0f111a;
+        }
+
+        body {
+            background-color: var(--dark);
+            color: white;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, .playfair {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Luxurious Gradient Text */
+        .text-gold-gradient {
+            background: linear-gradient(to bottom, var(--gold-light) 0%, var(--gold) 50%, #8a6d3b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--dark); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .float-anim { animation: float 6s ease-in-out infinite; }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Background Particle Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .roadmap-item::before {
+            content: '';
+            position: absolute;
+            left: -17px;
+            top: 8px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Audio -->
+    <audio id="bgMusic" loop>
+        <source src="https://assets.mixkit.co/music/preview/mixkit-beautiful-dream-493.mp3" type="audio/mpeg">
+    </audio>
+
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/80 to-transparent backdrop-blur-sm">
+        <div class="text-2xl font-bold tracking-tighter text-gold-gradient">NY2026</div>
+        <div class="hidden md:flex space-x-12 text-sm uppercase tracking-[0.2em] font-semibold text-gray-400">
+            <a href="#hero" class="hover:text-gold transition-colors">Home</a>
+            <a href="#resolutions" class="hover:text-gold transition-colors">Resolutions</a>
+            <a href="#roadmap" class="hover:text-gold transition-colors">Roadmap</a>
+            <a href="#wishes" class="hover:text-gold transition-colors">Wishes</a>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button id="toggleAudio" class="p-3 border border-white/10 rounded-full hover:bg-white/5 transition-all group">
+                <svg id="audioIcon" class="w-5 h-5 text-gray-400 group-hover:text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 8v8l-4.5-4.5H4V8h3.5L12 8z"></path>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero" class="min-h-screen flex flex-col justify-center items-center px-4 relative">
+        <div class="text-center reveal">
+            <h2 class="text-gold-gradient text-lg md:text-xl uppercase tracking-[0.6em] mb-4 font-light">The Grand Countdown</h2>
+            <h1 class="text-7xl md:text-[11rem] font-black leading-none mb-8 tracking-tighter float-anim">2026</h1>
+            <p class="max-w-xl mx-auto text-gray-400 text-lg md:text-xl font-light leading-relaxed">
+                Step into a year of infinite possibilities. A canvas of 365 days awaits your unique masterpiece.
+            </p>
+        </div>
+
+        <!-- Countdown Timer -->
+        <div id="countdown" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 mt-16 max-w-4xl w-full reveal" style="transition-delay: 200ms;">
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+                <span id="days" class="text-4xl md:text-6xl font-bold block mb-2 tabular-nums">00</span>
+                <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Days</span>
+            </div>
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+                <span id="hours" class="text-4xl md:text-6xl font-bold block mb-2 tabular-nums">00</span>
+                <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Hours</span>
+            </div>
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+                <span id="minutes" class="text-4xl md:text-6xl font-bold block mb-2 tabular-nums">00</span>
+                <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Minutes</span>
+            </div>
+            <div class="count-card glass p-8 rounded-3xl text-center relative overflow-hidden group">
+                <span id="seconds" class="text-4xl md:text-6xl font-bold block mb-2 text-gold tabular-nums">00</span>
+                <span class="text-[10px] uppercase tracking-[0.3em] text-gold/60 font-bold">Seconds</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Resolutions Feature -->
+    <section id="resolutions" class="py-32 px-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16 reveal">
+                <h3 class="text-4xl md:text-6xl font-bold mb-4">New Year <span class="text-gold italic playfair">Commitments</span></h3>
+                <p class="text-gray-400">Pick a focus for 2026 or set your own path.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6 reveal" style="transition-delay: 200ms;">
+                <div class="glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group">
+                    <div class="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center mb-6 text-gold">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-width="2"></path></svg>
+                    </div>
+                    <h4 class="text-xl font-bold mb-2">Health & Wellness</h4>
+                    <p class="text-sm text-gray-500">Mindful living and physical strength as a priority.</p>
+                </div>
+                <div class="glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group">
+                    <div class="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center mb-6 text-gold">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.168.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-width="2"></path></svg>
+                    </div>
+                    <h4 class="text-xl font-bold mb-2">Growth & Learning</h4>
+                    <p class="text-sm text-gray-500">Mastering a new skill and expanding perspectives.</p>
+                </div>
+                <div class="glass p-8 rounded-3xl border-white/5 hover:border-gold/30 transition-all cursor-pointer group">
+                    <div class="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center mb-6 text-gold">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="2"></path></svg>
+                    </div>
+                    <h4 class="text-xl font-bold mb-2">Impact & Purpose</h4>
+                    <p class="text-sm text-gray-500">Contributing to the community and environment.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Roadmap Section -->
+    <section id="roadmap" class="py-32 px-4 bg-white/[0.02]">
+        <div class="max-w-4xl mx-auto">
+            <h3 class="text-4xl font-bold mb-16 text-center reveal">The Path to <span class="text-gold italic playfair">2026</span></h3>
+            <div class="relative border-l border-white/10 ml-4 space-y-12">
+                <div class="roadmap-item relative pl-10 reveal">
+                    <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 1</span>
+                    <h4 class="text-2xl font-bold mt-1">The Awakening</h4>
+                    <p class="text-gray-500 mt-2">Renewed energy and foundational shifts in global connectivity.</p>
+                </div>
+                <div class="roadmap-item relative pl-10 reveal" style="transition-delay: 100ms;">
+                    <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 2</span>
+                    <h4 class="text-2xl font-bold mt-1">Cultural Bloom</h4>
+                    <p class="text-gray-500 mt-2">A surge in creative expression and digital art integration.</p>
+                </div>
+                <div class="roadmap-item relative pl-10 reveal" style="transition-delay: 200ms;">
+                    <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 3</span>
+                    <h4 class="text-2xl font-bold mt-1">Technological Unity</h4>
+                    <p class="text-gray-500 mt-2">New milestones in sustainable energy and smart infrastructure.</p>
+                </div>
+                <div class="roadmap-item relative pl-10 reveal" style="transition-delay: 300ms;">
+                    <span class="text-gold text-xs font-bold tracking-widest uppercase">Quarter 4</span>
+                    <h4 class="text-2xl font-bold mt-1">Grand Reflection</h4>
+                    <p class="text-gray-500 mt-2">Global summits celebrating a year of shared progress.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Wishes Section -->
+    <section id="wishes" class="py-32 px-4 bg-gradient-to-b from-transparent to-black/40">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <div class="reveal">
+                    <h3 class="text-4xl md:text-6xl font-bold mb-6">Manifest Your <span class="italic playfair font-normal text-gold">Dreams</span></h3>
+                    <p class="text-gray-400 mb-10 text-lg leading-relaxed">
+                        Share your New Year resolution or a message of hope with the world. Your words are the stars of tomorrow.
+                    </p>
+                    
+                    <div class="glass p-8 rounded-[2rem] border-gold/10">
+                        <div id="wishInputContainer">
+                            <textarea id="wishInput" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none focus:border-gold/50 transition-all text-white min-h-[120px]" placeholder="I want to achieve..."></textarea>
+                            <div class="flex justify-between items-center mt-4">
+                                <span class="text-xs text-gray-500">Max 200 characters</span>
+                                <button id="submitWish" class="bg-gold text-dark px-8 py-3 rounded-full font-bold hover:bg-gold-light transition-all shadow-lg shadow-gold/20">Post Message</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6 reveal" style="transition-delay: 300ms;">
+                    <div id="wishWall" class="grid gap-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+                        <!-- Wishes populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/5 text-center text-gray-600">
+        <div class="max-w-6xl mx-auto px-4">
+            <p class="text-sm uppercase tracking-widest mb-4">A Premium New Year Experience</p>
+            <div class="text-[10px] text-gray-700 font-bold tracking-tighter">EST. 2026 • DESIGNED FOR EXCELLENCE</div>
+        </div>
+    </footer>
+
+    <!-- Custom Modal Message Box -->
+    <div id="customModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+        <div class="glass p-10 rounded-3xl max-w-sm text-center">
+            <div class="w-16 h-16 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-8 h-8 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h4 class="text-2xl font-bold mb-2">Message Sent</h4>
+            <p class="text-gray-400 mb-8">Your wish has been pinned to the digital galaxy of 2026.</p>
+            <button id="closeModal" class="w-full bg-gold text-dark py-3 rounded-xl font-bold">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Utilities ---
+        const $ = (id) => document.getElementById(id);
+        const reveals = document.querySelectorAll('.reveal');
+
+        // --- Scroll Observer ---
+        const handleScroll = () => {
+            reveals.forEach(el => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight * 0.9) el.classList.add('active');
+            });
+        };
+        window.addEventListener('scroll', handleScroll);
+        handleScroll();
+
+        // --- Audio Management ---
+        const bgMusic = $('bgMusic');
+        let audioStarted = false;
+
+        $('toggleAudio').onclick = () => {
+            if (!audioStarted) {
+                bgMusic.play();
+                audioStarted = true;
+                setAudioIcon(true);
+            } else {
+                if (bgMusic.paused) {
+                    bgMusic.play();
+                    setAudioIcon(true);
+                } else {
+                    bgMusic.pause();
+                    setAudioIcon(false);
+                }
+            }
+        };
+
+        function setAudioIcon(isPlaying) {
+            $('audioIcon').innerHTML = isPlaying 
+                ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>'
+                : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 8v8l-4.5-4.5H4V8h3.5L12 8z"></path>';
+        }
+
+        // --- Countdown Engine ---
+        const targetDate = new Date("January 1, 2026 00:00:00").getTime();
+        const updateCountdown = () => {
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+
+            if (diff <= 0) {
+                $('countdown').innerHTML = "<h2 class='text-5xl font-bold col-span-4 text-gold-gradient py-10'>HAPPY NEW YEAR 2026!</h2>";
+                return;
+            }
+
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+            $('days').innerText = String(d).padStart(2, '0');
+            $('hours').innerText = String(h).padStart(2, '0');
+            $('minutes').innerText = String(m).padStart(2, '0');
+            $('seconds').innerText = String(s).padStart(2, '0');
+        };
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // --- Background Fireworks Canvas ---
+        const canvas = $('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        const resize = () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        };
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor(x, y, hue) {
+                this.x = x;
+                this.y = y;
+                this.hue = hue;
+                this.velocity = {
+                    x: (Math.random() - 0.5) * (Math.random() * 7),
+                    y: (Math.random() - 0.5) * (Math.random() * 7)
+                };
+                this.alpha = 1;
+                this.friction = 0.97;
+                this.gravity = 0.04;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 1.2, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 100%, 75%, 1)`;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = `hsla(${this.hue}, 100%, 75%, 1)`;
+                ctx.fill();
+                ctx.restore();
+            }
+            update() {
+                this.velocity.x *= this.friction;
+                this.velocity.y *= this.friction;
+                this.velocity.y += this.gravity;
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.alpha -= 0.007;
+            }
+        }
+
+        let particles = [];
+        const animate = () => {
+            ctx.fillStyle = 'rgba(5, 5, 8, 0.12)';
+            ctx.fillRect(0, 0, width, height);
+
+            if (Math.random() < 0.025) {
+                const x = Math.random() * width;
+                const y = Math.random() * (height * 0.6);
+                const hue = Math.random() < 0.6 ? 45 : Math.random() * 360; 
+                for (let i = 0; i < 50; i++) particles.push(new Particle(x, y, hue));
+            }
+
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        };
+        animate();
+
+        // --- Wish Wall Logic ---
+        const initialWishes = [
+            "Building my legacy in 2026.",
+            "Spreading kindness like confetti.",
+            "Consistency over intensity this year.",
+            "Health is the true wealth in 2026."
+        ];
+
+        const populateWishes = () => {
+            const wall = $('wishWall');
+            wall.innerHTML = '';
+            initialWishes.forEach((txt, i) => {
+                const div = document.createElement('div');
+                div.className = 'glass p-6 rounded-2xl border-white/5 reveal active';
+                div.style.transitionDelay = `${i * 100}ms`;
+                div.innerHTML = `<p class="text-gray-200 italic">"${txt}"</p><div class="text-[10px] text-gold mt-4 tracking-widest uppercase">Verified Contributor</div>`;
+                wall.prepend(div);
+            });
+        };
+        populateWishes();
+
+        $('submitWish').onclick = () => {
+            const val = $('wishInput').value.trim();
+            if (val.length < 5) return;
+            
+            initialWishes.push(val);
+            populateWishes();
+            $('wishInput').value = '';
+            $('customModal').classList.remove('hidden');
+        };
+
+        $('closeModal').onclick = () => {
+            $('customModal').classList.add('hidden');
+        };
+
+        // Ensure audio stops if tab hidden (optional UX polish)
+        document.onvisibilitychange = () => {
+            if (document.hidden) bgMusic.pause();
+            else if (audioStarted && !bgMusic.paused) bgMusic.play();
+        };
+
+    </script>
+</body>
+</html>
